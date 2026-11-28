@@ -29,6 +29,7 @@
 
 void Diag_ClientInit( void );
 void Diag_ClientMove( struct usercmd_s *cmd, int active );
+void Diag_ClientDecal( const float *at, const float *normal, const char *name, int entity );
 
 namespace
 {
@@ -166,4 +167,46 @@ void Diag_ClientMove( struct usercmd_s *cmd, int active )
 	VectorCopy( angles, cmd->viewangles );
 	cmd->impact_position[0] = (float)frame;
 	frame++;
+}
+
+// A mark the client makes itself (the player's own bullets: ev_hldm.cpp's
+// EV_HLDM_GunshotDecalTrace), which the server never sends and so never logs:
+// written beside the server's log, <gamedir>/diag/<diag_log>_cl.csv, while a
+// script plays. frame: the command's (the last one made); family: the name
+// without its "{" and number.
+void Diag_ClientDecal( const float *at, const float *normal, const char *name, int entity )
+{
+	static FILE *log;
+	static char opened[64];
+	const char *want = gEngfuncs.pfnGetCvarString( "diag_log" );
+	if( !frame || !want || !want[0] || !name )
+		return;
+	if( !log || strcmp( opened, want ))
+	{
+		if( log )
+			fclose( log );
+		char path[256];
+		snprintf( path, sizeof( path ), "%s/diag/%s_cl.csv", gEngfuncs.pfnGetGameDirectory(), want );
+		log = fopen( path, "w" );
+		if( !log )
+			return;
+		strncpy( opened, want, sizeof( opened ) - 1 );
+		fprintf( log, "#cols cdecal frame t x y z nx ny nz family name on\n" );
+	}
+	char family[32];
+	int n = 0;
+	for( const char *c = name; *c && n < (int)sizeof( family ) - 1; ++c )
+	{
+		if( *c != '{' && ( *c < '0' || *c > '9' ))
+			family[n++] = *c;
+	}
+	family[n] = 0;
+	char on[16];
+	if( entity == 0 )
+		snprintf( on, sizeof( on ), "world" );
+	else
+		snprintf( on, sizeof( on ), "e%d", entity );
+	fprintf( log, "cdecal,%d,%.4f,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%s,%s,%s\n", frame - 1, gEngfuncs.GetClientTime(),
+		at[0], at[1], at[2], normal[0], normal[1], normal[2], family, name, on );
+	fflush( log );
 }

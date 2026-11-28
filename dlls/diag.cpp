@@ -108,6 +108,9 @@ static void Open( void )
 	// normal, its family (the decal's name without its "{" and number:
 	// blood, yblood, shot, bigshot, scorch, ...), its name, and what it is on.
 	fprintf( s_log, "#cols decal frame seq t x y z nx ny nz family name on\n" );
+	// A TraceBleed that bleeds: who (entity, class), where the hit was, the
+	// shot's way, its damage, how many blood traces and how far off each.
+	fprintf( s_log, "#cols bleed frame seq t id cls x y z dx dy dz damage count noise\n" );
 	// A turning brush (func_rotating), before the frame's physics: its
 	// angles and how fast each turns (degrees, degrees a second).
 	fprintf( s_log, "#cols rot frame seq t id ax ay az wx wy wz\n" );
@@ -379,6 +382,15 @@ void Diag_Decal( const TraceResult *trace, int decalNumber )
 		s_frame, s_seq, gpGlobals->time, trace->vecEndPos.x, trace->vecEndPos.y, trace->vecEndPos.z,
 		trace->vecPlaneNormal.x, trace->vecPlaneNormal.y, trace->vecPlaneNormal.z, family, name,
 		ModelName( trace->pHit ));
+}
+
+void Diag_Bleed( edict_t *who, const Vector &at, const Vector &dir, float damage, int count, float noise )
+{
+	if( !Diag_On() )
+		return;
+	fprintf( s_log, "bleed,%d,%d,%.4f,%d,%s,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.3f,%d,%.2f\n", s_frame, s_seq,
+		gpGlobals->time, who ? ENTINDEX( who ) : -1, who ? STRING( who->v.classname ) : "-", at.x, at.y, at.z,
+		dir.x, dir.y, dir.z, damage, count, noise );
 }
 
 DiagHurtScope::DiagHurtScope( entvars_t *p, entvars_t *i, float a, int t )

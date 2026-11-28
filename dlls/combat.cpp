@@ -1597,6 +1597,7 @@ void CBaseEntity::TraceBleed( float flDamage, Vector vecDir, TraceResult *ptr, i
 		cCount = 4;
 	}
 
+	Diag_Bleed( ENT( pev ), ptr->vecEndPos, vecDir, flDamage, cCount, flNoise );
 	for( i = 0; i < cCount; i++ )
 	{
 		vecTraceDir = vecDir * -1.0f;// trace in the opposite direction the shot came from (the direction the shot is going)

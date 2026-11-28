@@ -32,6 +32,9 @@ void Diag_RadiusDamage( const Vector &src, entvars_t *inflictor, float damage, f
 // A mark sent to the clients (UTIL_DecalTrace, UTIL_GunshotDecalTrace): where
 // its trace ended, the wall's normal there, which decal (gDecals) and on what.
 void Diag_Decal( const TraceResult *trace, int decalNumber );
+// A TraceBleed that bleeds: who, where the hit was, the shot's way, the
+// damage it was given, how many blood traces and their noise.
+void Diag_Bleed( edict_t *who, const Vector &at, const Vector &dir, float damage, int count, float noise );
 
 // One CBasePlayer::TakeDamage: what was asked, and the player before and after
 // (the push is CBaseMonster::TakeDamage's).
