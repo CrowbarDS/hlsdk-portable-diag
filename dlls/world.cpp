@@ -30,6 +30,7 @@
 #include "skill.h"
 #include "effects.h"
 #include "player.h"
+#include "diag.h"
 #include "weapons.h"
 #include "gamerules.h"
 #include "teamplay_gamerules.h"
@@ -144,6 +145,7 @@ void CDecal::TriggerDecal( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 	int entityIndex;
 
 	UTIL_TraceLine( pev->origin - Vector( 5, 5, 5 ), pev->origin + Vector( 5, 5, 5 ),  ignore_monsters, ENT( pev ), &trace );
+	Diag_MapDecal( pev->origin, (int)pev->skin, &trace, true );
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BSPDECAL );
@@ -167,6 +169,7 @@ void CDecal::StaticDecal( void )
 	int entityIndex, modelIndex;
 
 	UTIL_TraceLine( pev->origin - Vector( 5, 5, 5 ), pev->origin + Vector( 5, 5, 5 ),  ignore_monsters, ENT( pev ), &trace );
+	Diag_MapDecal( pev->origin, (int)pev->skin, &trace, false );
 
 	entityIndex = (short)ENTINDEX( trace.pHit );
 	if( entityIndex )

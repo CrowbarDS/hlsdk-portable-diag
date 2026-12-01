@@ -48,6 +48,11 @@ static const char *ModelName( edict_t *ent )
 	return STRING( ent->v.classname );
 }
 
+// The map's decals put on before the log is open (at the map's start):
+// written when it opens.
+static char s_mapDecals[1024][192];
+static int s_mapDecalCount;
+
 static void Open( void )
 {
 	char path[256];
@@ -108,6 +113,16 @@ static void Open( void )
 	// normal, its family (the decal's name without its "{" and number:
 	// blood, yblood, shot, bigshot, scorch, ...), its name, and what it is on.
 	fprintf( s_log, "#cols decal frame seq t x y z nx ny nz family name on\n" );
+	// A map's own decal (infodecal) as it is put on: where it was placed,
+	// the engine's decal number, what its line (place -5 .. +5 on each
+	// axis) met, that entity's number, where the line stopped and how far,
+	// whether it began or lay wholly in something solid, and whether it
+	// was put on when triggered (1) or at the start (0). Those put on
+	// before the log opened are written as it opens.
+	fprintf( s_log, "#cols mapdecal frame seq t x y z decal on ent ex ey ez frac start all used\n" );
+	for( int i = 0; i < s_mapDecalCount; ++i )
+		fputs( s_mapDecals[i], s_log );
+	s_mapDecalCount = 0;
 	// A TraceBleed that bleeds: who (entity, class), where the hit was, the
 	// shot's way, its damage, how many blood traces and how far off each.
 	fprintf( s_log, "#cols bleed frame seq t id cls x y z dx dy dz damage count noise\n" );
@@ -382,6 +397,28 @@ void Diag_Decal( const TraceResult *trace, int decalNumber )
 		s_frame, s_seq, gpGlobals->time, trace->vecEndPos.x, trace->vecEndPos.y, trace->vecEndPos.z,
 		trace->vecPlaneNormal.x, trace->vecPlaneNormal.y, trace->vecPlaneNormal.z, family, name,
 		ModelName( trace->pHit ));
+}
+
+void Diag_MapDecal( const Vector &origin, int decal, const TraceResult *trace, bool used )
+{
+	// (Kept whether or not a log is asked for yet: the cvar is set from a
+	// key after the map is in, and these are put on as it begins. A new
+	// map starts the list again.)
+	static string_t map;
+	if( !s_log && map != gpGlobals->mapname )
+	{
+		map = gpGlobals->mapname;
+		s_mapDecalCount = 0;
+	}
+	char row[192];
+	snprintf( row, sizeof( row ), "mapdecal,%d,%d,%.4f,%.3f,%.3f,%.3f,%d,%s,%d,%.3f,%.3f,%.3f,%.4f,%d,%d,%d\n",
+		s_frame, s_seq, gpGlobals->time, origin.x, origin.y, origin.z, decal, ModelName( trace->pHit ),
+		trace->pHit ? ENTINDEX( trace->pHit ) : -1, trace->vecEndPos.x, trace->vecEndPos.y, trace->vecEndPos.z,
+		trace->flFraction, trace->fStartSolid ? 1 : 0, trace->fAllSolid ? 1 : 0, used ? 1 : 0 );
+	if( s_log )
+		fputs( row, s_log );
+	else if( s_mapDecalCount < (int)( sizeof( s_mapDecals ) / sizeof( s_mapDecals[0] )))
+		memcpy( s_mapDecals[s_mapDecalCount++], row, sizeof( row ));
 }
 
 void Diag_Bleed( edict_t *who, const Vector &at, const Vector &dir, float damage, int count, float noise )
